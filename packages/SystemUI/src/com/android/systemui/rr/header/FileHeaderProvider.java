@@ -122,9 +122,8 @@ public class FileHeaderProvider implements
             if (DEBUG) Log.i(TAG, "Load header image");
             try {
                 ImageDecoder.Source source = ImageDecoder.createSource(file);
-                mImage = ImageDecoder.decodeDrawable(source, (decoder, info, s) -> {
-                    decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
-                });
+                mImage = ImageDecoder.decodeDrawable(source, (decoder, info, s) ->
+                        HeaderImageLoader.configure(mContext, decoder, info));
             } catch (IOException e) {
                 Log.e(TAG, "Failed to decode header image", e);
             }

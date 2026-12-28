@@ -43,6 +43,7 @@ public class StaticHeaderProvider implements
     private Resources mRes;
     private String mImage;
     private String mPackageName;
+    private Drawable mCurrentDrawable;
 
     public StaticHeaderProvider(Context context) {
         mContext = context;
@@ -85,6 +86,7 @@ public class StaticHeaderProvider implements
     private void loadHeaderImage() {
         if (DEBUG) Log.i(TAG, "Load header image " + " " + mPackageName + " " + mImage);
 
+        mCurrentDrawable = null;
         try {
             PackageManager packageManager = mContext.getPackageManager();
             mRes = packageManager.getResourcesForApplication(mPackageName);
@@ -104,7 +106,11 @@ public class StaticHeaderProvider implements
             return null;
         }
         try {
-            return mRes.getDrawable(mRes.getIdentifier(mImage, "drawable", mPackageName), null);
+            if (mCurrentDrawable == null) {
+                mCurrentDrawable = HeaderImageLoader.load(mContext, mRes,
+                        mRes.getIdentifier(mImage, "drawable", mPackageName));
+            }
+            return mCurrentDrawable;
         } catch(Resources.NotFoundException e) {
             Log.w(TAG, "No drawable found for " + now +" in " + mPackageName);
         }

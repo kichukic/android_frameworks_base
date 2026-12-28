@@ -40,6 +40,9 @@ import java.util.Iterator;
 import java.util.Calendar;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import com.android.internal.os.BackgroundThread;
 
 public class StatusBarHeaderMachine {
 
@@ -68,8 +71,10 @@ public class StatusBarHeaderMachine {
 
     private Context mContext;
     private Map<String, IStatusBarHeaderProvider> mProviders = new HashMap<String, IStatusBarHeaderProvider>();
-    private List<IStatusBarHeaderMachineObserver> mObservers = new ArrayList<IStatusBarHeaderMachineObserver>();
-    private Handler mHandler = new Handler();
+    private List<IStatusBarHeaderMachineObserver> mObservers = new CopyOnWriteArrayList<IStatusBarHeaderMachineObserver>();
+    // Providers read and decode images, so everything but the observer list lives on this thread
+    private final Handler mHandler = BackgroundThread.getHandler();
+    private boolean mStarted;
     private boolean mAttached;
     private boolean mScreenOn = true;
     private String mDefaultProviderName;
@@ -154,7 +159,7 @@ public class StatusBarHeaderMachine {
         }
     }
 
-    private SettingsObserver mSettingsObserver = new SettingsObserver(null);
+    private SettingsObserver mSettingsObserver = new SettingsObserver(mHandler);
 
     public StatusBarHeaderMachine(Context context) {
         mContext = context;
@@ -164,7 +169,36 @@ public class StatusBarHeaderMachine {
         mCurrentProviderName = mDefaultProviderName;
         addProvider(new StaticHeaderProvider(context));
         addProvider(new FileHeaderProvider(context));
-        mSettingsObserver.observe();
+    }
+
+    public void start() {
+        mHandler.post(() -> {
+            if (mStarted) {
+                return;
+            }
+            mStarted = true;
+            mSettingsObserver.observe();
+            updateEnablement();
+        });
+    }
+
+    public void stop() {
+        mHandler.post(() -> {
+            if (!mStarted) {
+                return;
+            }
+            mStarted = false;
+            mSettingsObserver.unobserve();
+            IStatusBarHeaderProvider provider = getCurrentProvider();
+            if (provider != null) {
+                provider.disableProvider();
+            }
+            if (mAttached) {
+                mContext.unregisterReceiver(mBroadcastReceiver);
+                mAttached = false;
+            }
+            mCurrentHeader = null;
+        });
     }
 
     public Drawable getCurrent() {
@@ -246,7 +280,7 @@ public class StatusBarHeaderMachine {
         }
     }
 
-    public void updateEnablement() {
+    private void updateEnablement() {
         final boolean customHeader = Settings.System.getIntForUser(mContext.getContentResolver(),
                 Settings.System.STATUS_BAR_CUSTOM_HEADER, 0,
                 UserHandle.USER_CURRENT) == 1;
@@ -283,7 +317,9 @@ public class StatusBarHeaderMachine {
                 filter.addAction(Intent.ACTION_SCREEN_ON);
                 filter.addAction(Intent.ACTION_SCREEN_OFF);
                 filter.addAction(STATUS_BAR_HEADER_UPDATE_ACTION);
-                mContext.registerReceiver(mBroadcastReceiver, filter, Context.RECEIVER_EXPORTED);
+                mScreenOn = true;
+                mContext.registerReceiver(mBroadcastReceiver, filter, null, mHandler,
+                        Context.RECEIVER_EXPORTED);
                 mAttached = true;
             } else {
                 // we dont want to wait for the alarm if provider has changed its header image

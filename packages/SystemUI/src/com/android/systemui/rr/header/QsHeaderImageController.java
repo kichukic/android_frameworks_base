@@ -81,7 +81,7 @@ public final class QsHeaderImageController
         readSettings();
         applyLayout();
         mMachine.addObserver(this);
-        mMachine.updateEnablement();
+        mMachine.start();
     }
 
     public void detach() {
@@ -91,6 +91,7 @@ public final class QsHeaderImageController
         mAttached = false;
         mContext.getContentResolver().unregisterContentObserver(mSettings);
         mMachine.removeObserver(this);
+        mMachine.stop();
     }
 
     /** @param expansion shade expansion, 0 collapsed to 1 expanded */
@@ -154,8 +155,10 @@ public final class QsHeaderImageController
 
     private void setImage(Drawable image, boolean force) {
         stopAnimation();
-        Drawable current = mView.getDrawable();
-        if (image != null && current != null && !force && !(image instanceof Animatable)
+        // The view may still hold the last fade: starting from that would nest every image so far
+        Drawable current = mCurrent;
+        if (image != null && current != null && image != current && !force
+                && mView.getVisibility() == View.VISIBLE && !(image instanceof Animatable)
                 && !(current instanceof Animatable)) {
             TransitionDrawable fade = new TransitionDrawable(new Drawable[] {current, image});
             fade.setCrossFadeEnabled(true);

@@ -210,6 +210,7 @@ public class DaylightHeaderProvider implements
     private void loadHeaders() throws XmlPullParserException, IOException {
         mCurrentDrawableId = 0;
         mCurrentDrawable = null;
+        mHeaderIndex = 0;
         mHeadersList = new ArrayList<>();
         XmlPullParser parser = null;
 
@@ -434,7 +435,7 @@ public class DaylightHeaderProvider implements
             return null;
         }
         if (mCurrentDrawable == null || mCurrentDrawableId != drawableId) {
-            mCurrentDrawable = mRes.getDrawable(drawableId, null);
+            mCurrentDrawable = HeaderImageLoader.load(mContext, mRes, drawableId);
             mCurrentDrawableId = drawableId;
         }
         return mCurrentDrawable;
