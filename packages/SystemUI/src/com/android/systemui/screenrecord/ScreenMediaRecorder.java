@@ -78,6 +78,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class ScreenMediaRecorder {
     private static final int TOTAL_NUM_TRACKS = 1;
     private static final int VIDEO_FRAME_RATE = 30;
+    private static final int MAX_VIDEO_FRAME_RATE = 60;
     private static final int VIDEO_FRAME_RATE_TO_RESOLUTION_RATIO = 6;
     private static final int LOW_VIDEO_FRAME_RATE_TO_RESOLUTION_RATIO = 2;
     private static final int LOW_VIDEO_FRAME_RATE = 25;
@@ -529,8 +530,8 @@ public class ScreenMediaRecorder {
             int height) {
         int maxRate = vc.getSupportedFrameRatesFor(width,
                 height).getUpper().intValue() / 2;
-        // hard cap refresh rate at VIDEO_FRAME_RATE anyway
-        return Math.min(maxRate, VIDEO_FRAME_RATE);
+        // hard cap refresh rate at MAX_VIDEO_FRAME_RATE anyway
+        return Math.min(maxRate, MAX_VIDEO_FRAME_RATE);
     }
 
     private static final class MediaProjectionCallback extends MediaProjection.Callback {
@@ -671,7 +672,8 @@ public class ScreenMediaRecorder {
     private record VideoParameters(int mWidth, int mHeight, int mRefreshRate) {
 
         int bitrate() {
-            return mWidth * mHeight * mRefreshRate / VIDEO_FRAME_RATE
+            // Same bitrate above VIDEO_FRAME_RATE, so files don't get bigger
+            return mWidth * mHeight * Math.min(mRefreshRate, VIDEO_FRAME_RATE) / VIDEO_FRAME_RATE
                     * VIDEO_FRAME_RATE_TO_RESOLUTION_RATIO;
         }
     }
