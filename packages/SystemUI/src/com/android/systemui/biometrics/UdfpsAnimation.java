@@ -127,7 +127,12 @@ public class UdfpsAnimation extends ImageView {
         mAnimParams.type = WindowManager.LayoutParams.TYPE_VOLUME_OVERLAY; // it must be behind Udfps icon
         mAnimParams.flags =  WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+        // Sensor coordinates start at the top of the display, not below the status bar
+        mAnimParams.setFitInsetsTypes(0);
+        mAnimParams.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         mAnimParams.gravity = Gravity.TOP | Gravity.CENTER;
 
         updatePosition();
@@ -222,16 +227,13 @@ public class UdfpsAnimation extends ImageView {
         boolean isFullResolution = displaySize.y > 3000; 
         Point udfpsLocation = mAuthController.getUdfpsLocation();
         float scaleFactor = getDisplayFactor();
-        float udfpsRadius = isFullResolution ? mAuthController.getUdfpsRadius() : mProps.getLocation().sensorRadius;
         float udfpsLocationY = isFullResolution && udfpsLocation != null ? udfpsLocation.y : mProps.getLocation().sensorLocationY;
         int animationOffset = (int) (mContext.getResources().getDimensionPixelSize(R.dimen.udfps_animation_offset) * scaleFactor);
-        mAnimParams.y = (int) (udfpsLocationY * scaleFactor) - (int) (udfpsRadius * scaleFactor)
-                        - (mAnimationSize / 2) + animationOffset;
+        mAnimParams.y = (int) (udfpsLocationY * scaleFactor) - (mAnimationSize / 2) + animationOffset;
         if (DEBUG) {
             Log.d(LOG_TAG, "updatePosition: displaySize=" + displaySize + 
                            ", isFullResolution=" + isFullResolution + 
                            ", udfpsLocation=" + udfpsLocation + 
-                           ", udfpsRadius=" + udfpsRadius + 
                            ", scaleFactor=" + scaleFactor + 
                            ", udfpsLocationY=" + udfpsLocationY + 
                            ", animationOffset=" + animationOffset + 
